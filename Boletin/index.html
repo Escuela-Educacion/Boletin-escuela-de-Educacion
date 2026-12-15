@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boletín Escuela de Educación Soacha - Pizarra Abierta</title>
+<meta name="claude:search" content="Boletín digital interactivo tipo revista de la Escuela de Educación, edición 2026-02. Se hojea pasando páginas con efecto de libro, con flechas, deslizando el dedo o desde miniaturas. Diseño en azul y amarillo institucional con fotografías de actividades del semestre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16224d;--band:#233977;--y:#FFD300;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Montserrat,Arial,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);border-bottom:4px solid var(--y);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;font-weight:800;line-height:1.05}
+header p{margin:2px 0 0;font-size:13px;color:#dfe4f5}
+.tools{display:flex;align-items:center;gap:8px}
+.tools button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;height:40px;padding:0 14px;font-size:13px;font-weight:700}
+.tools button:hover{background:rgba(255,255,255,.2)}
+@media(max-width:600px){header{padding:8px 12px}header h1{font-size:19px}header p{font-size:12px}#fs{display:none}main{padding:10px 8px}.nav{width:40px;height:40px;font-size:20px;opacity:.9}#prev{left:4px}#next{right:4px}}
+.zoom{position:fixed;inset:0;background:rgba(10,16,40,.96);z-index:200;overflow:auto;display:none;padding:56px 10px 20px}
+.zoom.on{display:block}.zoom img{display:block;width:max(100%,760px);max-width:900px;margin:0 auto 14px;background:#fff}
+.zoom button{position:fixed;top:10px;right:12px;height:40px;padding:0 16px;border:0;border-radius:8px;background:var(--y);color:#16224d;font-weight:800;z-index:201}
+</style>
+<header>
+<div><h1>Pizarra Abierta</h1><p>Boletín de la Escuela de Educación · 2026-02 · CU Soacha</p></div>
+<div class="tools"><button id="zoom" type="button">Ampliar</button><button id="fs" type="button">Pantalla completa</button></div>
+</header>
+
+<style>
+main{flex:1;display:flex;align-items:center;justify-content:center;position:relative;padding:14px 64px;overflow:hidden}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:var(--y);color:#16224d;font-size:24px;font-weight:800;display:grid;place-items:center;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.nav:disabled{opacity:.3;cursor:default}
+#prev{left:10px}#next{right:10px}
+.stage{perspective:2400px}
+.book{position:relative;transition:transform .9s cubic-bezier(.3,.1,.2,1)}
+.leaf{position:absolute;top:0;left:50%;width:50%;height:100%;transform-origin:left center;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.1,.2,1)}
+.leaf.turned{transform:rotateY(-180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.face img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.face.back{transform:rotateY(180deg)}
+.face.front::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(0,0,0,0) 6%);pointer-events:none}
+.face.back::after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(0,0,0,.18),rgba(0,0,0,0) 6%);pointer-events:none}
+.cover-back{background:var(--band);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center}
+.cover-back img{width:72%;height:auto}
+.cover-back p{margin:0;font-size:13px;font-weight:600;color:#fff}
+.cover-back i{display:block;width:60px;height:5px;background:var(--y)}
+.single{position:relative;perspective:2000px}
+.single .pg{position:absolute;inset:0;background:#fff;transform-origin:left center;transition:transform .7s cubic-bezier(.3,.1,.2,1),opacity .7s;box-shadow:0 10px 30px rgba(0,0,0,.45);backface-visibility:hidden}
+.single .pg img{width:100%;height:100%;display:block}
+.single .pg.out{transform:rotateY(-105deg);opacity:0}
+</style>
+<main id="main">
+<button class="nav" id="prev" type="button" aria-label="Página anterior">‹</button>
+<div class="stage" id="stage"></div>
+<button class="nav" id="next" type="button" aria-label="Página siguiente">›</button>
+</main>
+
+<style>
+footer{background:#111a3d;padding:8px 12px 10px;display:flex;flex-direction:column;gap:6px;align-items:center}
+#count{font-size:13px;font-weight:700;color:var(--y)}
+.thumbs{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px 4px;scroll-snap-type:x mandatory}
+.thumbs button{flex:none;border:2px solid transparent;border-radius:4px;padding:0;background:none;width:46px;height:60px;overflow:hidden;opacity:.6;scroll-snap-align:center}
+.thumbs button.on{border-color:var(--y);opacity:1}
+.thumbs img{width:100%;height:100%;display:block}
+.hint{font-size:12px;color:#b9c2e4;margin:0}
+</style>
+<div class="zoom" id="zbox" role="dialog" aria-label="Página ampliada"><button type="button" id="zclose">Cerrar</button><div id="zimgs"></div></div>
+<footer>
+<div id="count">Portada</div>
+<div class="thumbs" id="thumbs"></div>
+<p class="hint">Desliza o usa las flechas para pasar las hojas. Toca «Ampliar» para leer de cerca.</p>
+</footer>
+
+<script>
+{
+const N=9, LEAVES=5;
+const src=i=>`p/${i}.jpg`;
+const stage=document.getElementById('stage'), main=document.getElementById('main');
+const prevB=document.getElementById('prev'), nextB=document.getElementById('next');
+const count=document.getElementById('count'), thumbs=document.getElementById('thumbs');
+let page=1, mode='', busy=false;
+
+thumbs.innerHTML=Array.from({length:N},(_,k)=>`<button type="button" data-p="${k+1}" aria-label="Ir a la página ${k+1}"><img src="p/t${k+1}.jpg" alt=""></button>`).join('');
+thumbs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.p)});
+
+function size(){
+  const r=main.getBoundingClientRect();
+  const availH=r.height-28, availW=r.width-128;
+  const ratio=816/1056;
+  const spread=window.innerWidth>=900 && window.innerWidth>window.innerHeight*1.05;
+  let h=availH, w=h*ratio;
+  if(spread){ if(w*2>availW){w=availW/2;h=w/ratio} }
+  else { if(w>availW+60){w=availW+60;h=w/ratio} }
+  return {spread,w:Math.floor(w),h:Math.floor(h)};
+}
+function face(n,cls){
+  if(n>N) return `<div class="face ${cls} cover-back"><img src="p/logo-azul.png" alt="UNIMINUTO"><i></i><p>Escuela de Educación · Centro Universitario Soacha</p></div>`;
+  return `<div class="face ${cls}"><img src="${src(n)}" alt="Página ${n}"></div>`;
+}
+function leafT(){ return page===1?0:Math.floor(page/2) }
+function build(){
+  const s=size(); mode=s.spread?'spread':'single';
+  if(mode==='spread'){
+    let h='';
+    for(let i=0;i<LEAVES;i++) h+=`<div class="leaf" data-i="${i}">${face(2*i+1,'front')}${face(2*i+2,'back')}</div>`;
+    stage.innerHTML=`<div class="book" id="book" style="width:${s.w*2}px;height:${s.h}px">${h}</div>`;
+    layoutSpread(false);
+  } else {
+    stage.innerHTML=`<div class="single" id="single" style="width:${s.w}px;height:${s.h}px">`+
+      Array.from({length:N},(_,k)=>`<div class="pg" data-n="${k+1}" style="display:none"><img src="${src(k+1)}" alt="Página ${k+1}"></div>`).join('')+`</div>`;
+    showSingle(page);
+  }
+  ui();
+}
+function layoutSpread(anim){
+  const t=leafT(), book=document.getElementById('book'), w=book.offsetWidth/2;
+  document.querySelectorAll('.leaf').forEach(l=>{
+    const i=+l.dataset.i;
+    if(!anim) l.style.transition='none';
+    l.classList.toggle('turned',i<t);
+    l.style.zIndex=i<t?i+1:LEAVES-i+10;
+    if(!anim){void l.offsetWidth;l.style.transition=''}
+  });
+  if(!anim) book.style.transition='none';
+  book.style.transform=t===0?`translateX(${-w/2}px)`:t>=LEAVES?`translateX(${w/2}px)`:'none';
+  if(!anim){void book.offsetWidth;book.style.transition=''}
+}
+function showSingle(n){
+  document.querySelectorAll('#single .pg').forEach(p=>{const k=+p.dataset.n;p.style.display=k===n?'block':'none';p.classList.remove('out');p.style.zIndex=1});
+}
+function ui(){
+  count.textContent=mode==='spread'
+    ? (page===1?'Portada':page>=N&&leafT()>=LEAVES?'Contraportada':`Páginas ${2*leafT()}–${Math.min(2*leafT()+1,N)} de ${N}`)
+    : (page===1?`Portada · 1 de ${N}`:`Página ${page} de ${N}`);
+  const t=leafT();
+  prevB.disabled=page<=1;
+  nextB.disabled=mode==='spread'?t>=LEAVES:page>=N;
+  thumbs.querySelectorAll('button').forEach(b=>{const p=+b.dataset.p;const on=mode==='spread'?(p===1?t===0:Math.floor(p/2)===t):p===page;b.classList.toggle('on',on)});
+  const cur=thumbs.querySelector('.on'); if(cur) cur.scrollIntoView({block:'nearest',inline:'center'});
+  try{history.replaceState(null,'','#pagina-'+page)}catch(e){}
+}
+function go(n){
+  if(busy) return;
+  if(mode==='spread'){
+    const target=n<=1?1:n;
+    const oldT=leafT(); page=target; const newT=leafT();
+    if(newT===oldT){ui();return}
+    busy=true;
+    const leaves=[...document.querySelectorAll('.leaf')];
+    // raise the leaves that move
+    leaves.forEach(l=>{const i=+l.dataset.i;if((newT>oldT&&i>=oldT&&i<newT)||(newT<oldT&&i>=newT&&i<oldT))l.style.zIndex=100+(newT>oldT?i:LEAVES-i)});
+    requestAnimationFrame(()=>{leaves.forEach(l=>{const i=+l.dataset.i;l.classList.toggle('turned',i<newT)});
+      const book=document.getElementById('book'),w=book.offsetWidth/2;
+      book.style.transform=newT===0?`translateX(${-w/2}px)`:newT>=LEAVES?`translateX(${w/2}px)`:'none';});
+    setTimeout(()=>{layoutSpread(true);busy=false},920);
+    ui();
+  } else {
+    n=Math.max(1,Math.min(N,n)); if(n===page) return;
+    busy=true;
+    const cur=document.querySelector(`#single .pg[data-n="${page}"]`), nx=document.querySelector(`#single .pg[data-n="${n}"]`);
+    if(n>page){
+      nx.style.display='block';nx.style.zIndex=1;cur.style.zIndex=2;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>cur.classList.add('out')));
+    } else {
+      nx.style.transition='none';nx.classList.add('out');nx.style.display='block';nx.style.zIndex=2;cur.style.zIndex=1;
+      void nx.offsetWidth;nx.style.transition='';
+      requestAnimationFrame(()=>nx.classList.remove('out'));
+    }
+    page=n;ui();
+    setTimeout(()=>{showSingle(page);busy=false},720);
+  }
+}
+function step(d){
+  if(mode==='spread'){
+    const t=leafT();
+    if(d>0){ if(t<LEAVES) go(t===LEAVES-1?N+1:2*(t+1)) }
+    else { if(t>0) go(t-1===0?1:2*(t-1)) }
+  } else go(page+d);
+}
+// page N+1 means back cover in spread mode
+const _leafT=leafT;
+prevB.addEventListener('click',()=>step(-1));
+nextB.addEventListener('click',()=>step(1));
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+let sx=null;
+main.addEventListener('pointerdown',e=>{sx=e.clientX});
+main.addEventListener('pointerup',e=>{
+  if(sx===null) return; const dx=e.clientX-sx; sx=null;
+  if(Math.abs(dx)>40){step(dx<0?1:-1);return}
+  if(e.target.closest('.nav')) return;
+  const r=stage.getBoundingClientRect();
+  if(e.clientX>r.left&&e.clientX<r.right){step(e.clientX>r.left+r.width/2?1:-1)}
+});
+document.getElementById('fs').addEventListener('click',()=>{
+  try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
+});
+const zbox=document.getElementById('zbox'),zimgs=document.getElementById('zimgs');
+document.getElementById('zoom').addEventListener('click',()=>{
+  let ps=[page];
+  if(mode==='spread'){const t=leafT();ps=t===0?[1]:[2*t,2*t+1].filter(n=>n<=N)}
+  zimgs.innerHTML=ps.map(n=>`<img src="${src(n)}" alt="Página ${n}">`).join('');
+  zbox.classList.add('on');zbox.scrollTop=0;
+});
+document.getElementById('zclose').addEventListener('click',()=>zbox.classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')zbox.classList.remove('on')});
+let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(page>N)page=N;build()},150)});
+const m=/^#pagina-(\d+)$/.exec(location.hash); if(m) page=Math.max(1,Math.min(N,+m[1]));
+build();
+}
+</script>
+</body>
+</html>
